@@ -1,100 +1,54 @@
+#include <fstream>
 #include <iostream>
-#include "string"
-#include "vector"
-#include "queue"
-#include "TreeNode.h"
-#include "preprocess.h"
-#include "expression_process.h"
+#include <string>
 
-using namespace std;
+#include "tseitin.h"
 
-TreeNode* syntax_tree_to_another(TreeNode* root);
-int main() {
-    string input_filename = "../file/input.txt";
-    string output_filename = "../file/output.txt";
-    vector<string> pre_infix_formula_list;
-    vector<string> infix_formula_list;
-    vector<string> polish_formula_list;
-    vector<TreeNode*> syntax_tree;
-    vector<TreeNode*> another_syntax_tree;
-    vector<string> three_CNF_list;
+namespace {
 
-    read_input_file(input_filename, pre_infix_formula_list);
-    handle_not_infix_formula_list(pre_infix_formula_list, infix_formula_list);
-    infix_to_polish_formula(infix_formula_list, polish_formula_list);
-    for (string infix_formula: infix_formula_list){
-        cout << infix_formula << endl;
+bool file_exists(const std::string& path) {
+    std::ifstream f(path);
+    return f.good();
+}
+
+} // namespace
+
+int main(int argc, char* argv[]) {
+    std::string input_filename = "../file/input.txt";
+    std::string output_filename = "../file/output.txt";
+
+    if (argc >= 2) {
+        input_filename = argv[1];
+        if (argc >= 3) {
+            output_filename = argv[2];
+        } else {
+            output_filename.clear();
+        }
+    } else if (!file_exists(input_filename) && file_exists("file/input.txt")) {
+        input_filename = "file/input.txt";
+        output_filename = "file/output.txt";
     }
 
-    for(string polish: polish_formula_list){
-        cout << polish << endl;
+    ParseResult result = parse_formulas_from_file(input_filename);
+    if (!result.ok) {
+        std::cerr << result.error_message << std::endl;
+        return 1;
     }
 
-    polish_formula_to_syntax_tree(polish_formula_list, syntax_tree);
-
-    for (TreeNode *node: syntax_tree){
-        inorder_traversal(node);
-        cout << endl;
+    for (const auto& cnf : result.cnf_formulas) {
+        std::cout << cnf << std::endl;
     }
 
-
-    cout << "eliminate: " << endl;
-
-    eliminate_entailment_and_equivalence(syntax_tree);
-
-    for(auto node: syntax_tree){
-        inorder_traversal(node);
-        cout << endl;
+    if (!output_filename.empty()) {
+        std::ofstream output_file(output_filename);
+        if (!output_file.is_open()) {
+            std::cerr << "Cannot open output file: " << output_filename << std::endl;
+            return 1;
+        }
+        for (const auto& cnf : result.cnf_formulas) {
+            output_file << cnf << '\n';
+        }
     }
-
-
-    cout << "de morgan:" << endl;
-    de_morgan_for_syntax_tree(syntax_tree);
-    for (auto node: syntax_tree){
-        inorder_traversal(node);
-        cout << endl;
-    }
-
-    cout << "transfer to another tree:" << endl;
-    syntax_tree_to_another_for_syntax_tree(syntax_tree);
-    for (auto node: syntax_tree) {
-        inorder_traversal(node);
-        cout << endl;
-    }
-
-    cout << "or and distribute:" << endl;
-    or_and_distributive_law(syntax_tree);
-    for (TreeNode *node: syntax_tree){
-        inorder_traversal(node);
-        cout << endl;
-    }
-
-    cout << "result:" << endl;
-//    cout << syntax_tree_to_string(syntax_tree[0]) << endl;
-    syntax_tree_to_string_for_every_syntax_tree(syntax_tree, three_CNF_list);
-    for(auto three_CNF: three_CNF_list){
-        cout << three_CNF << endl;
-    }
-
-    write_output_file(output_filename, three_CNF_list);
 
     return 0;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
